@@ -6,3 +6,15 @@
 **Tomorrow (Day 2):** Build the cost engine as deterministic code with no AI: current cost, downgrade, caching, batch, routing and the flat 20% committed discount, applied in a fixed order so levers aren't double-counted. Write the first tests (5+ on the engine, including one proving no double-counting). Then build the input form with multiple workload lines and persistence across reloads, and the plain-English AI box with Zod-validated output, review-and-edit of inferred fields, and a fallback to the manual form if the call fails.
 
 **Assumptions:** Next.js chosen so UI, API routes and OG image generation live in one codebase. Engine assumes Standard speed and Short context for OpenAI, and the default cache write tier is 30m. Flagship, mid and smallest labels are provisional until MODEL_TIERS.md.
+
+## Day 2- 2026-12-16
+**Hours worked:** 5
+**Shipped today:** Built the deterministic cost engine for current spend, model downgrade and routing, caching, batch pricing, and the flat 20% committed discount. The savings are calculated in a fixed order to avoid double-counting. Added 10 engine tests, including checks that the lever savings reconcile with total savings. Built a multi-line workload form with persistence across reloads. Added a plain-English intake flow with Zod validation, editable fields marked for review when inferred, and a fallback to the manual form when the AI request fails.
+
+**Learned:** Caching savings depend on provider-specific cache pricing and the assumed hit rate. Sequentially calculating each lever against the remaining cost makes the savings add up cleanly.
+
+**Stuck on:** The Gemini API returns 401 Unauthorized for the AI intake request, so the AI response is unavailable until the API key or authorization is fixed. The manual form remains available.
+
+**Tomorrow (Day 3):** Fix the AI response and build the results page, chart, and database.
+
+**Assumptions:** The engine uses provisional model quality tiers and task-based routing shares. Cache hit rate defaults to 90%; repeated-prefix and batchable shares are workload inputs. The AI helper has request and daily spend limits.
