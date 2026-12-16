@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PlainEnglishBox from "./PlainEnglishBox";
 import { MODELS } from "@/data/models";
 import { analyzeWorkload } from "@/lib/engine/engine";
 import {
@@ -100,6 +101,9 @@ export default function WorkloadForm() {
   return (
     <section aria-labelledby="form-heading" className="space-y-6">
       <h2 id="form-heading" className="text-xl font-semibold text-gray-900">Your workload</h2>
+        <PlainEnglishBox
+        onExtract={(extracted) => { setLines(extracted); setSummary(null); setErrors([]); }}
+      />
 
       {lines.map((line, i) => {
         const p = `line-${line.id}`;
