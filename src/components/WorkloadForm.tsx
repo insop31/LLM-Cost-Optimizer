@@ -202,13 +202,22 @@ export default function WorkloadForm() {
 
       {/* Temporary preview so you can see the engine working. Replaced by the real results page on Day 4. */}
       {summary && (
-        <div aria-live="polite" className="grid gap-4 rounded-lg bg-indigo-50 p-4 sm:grid-cols-3">
-          <div><p className="text-sm text-gray-700">Current monthly spend</p>
-            <p className="text-2xl font-bold text-gray-900">{usd(summary.currentCost)}</p></div>
-          <div><p className="text-sm text-gray-700">Optimised monthly spend</p>
-            <p className="text-2xl font-bold text-gray-900">{usd(summary.optimizedCost)}</p></div>
-          <div><p className="text-sm text-gray-700">Annual savings</p>
-            <p className="text-2xl font-bold text-green-800">{usd(summary.annualSavings)}</p></div>
+        <div aria-live="polite" className="space-y-3">
+          <div className="grid gap-4 rounded-lg bg-indigo-50 p-4 sm:grid-cols-3">
+            <div><p className="text-sm text-gray-700">Current monthly spend</p>
+              <p className="text-2xl font-bold text-gray-900">{usd(summary.currentCost)}</p></div>
+            <div><p className="text-sm text-gray-700">Optimised monthly spend</p>
+              <p className="text-2xl font-bold text-gray-900">{usd(summary.optimizedCost)}</p></div>
+            <div><p className="text-sm text-gray-700">Annual savings</p>
+              <p className="text-2xl font-bold text-green-800">{usd(summary.annualSavings)}</p></div>
+          </div>
+          {summary.results.map((r, i) =>
+            r.recommendation.caution ? (
+              <p key={r.lineId} className="rounded-md bg-amber-50 p-3 text-sm text-amber-950">
+                <strong>Line {i + 1}:</strong> {r.recommendation.reason} {r.recommendation.caution}
+              </p>
+            ) : null,
+          )}
         </div>
       )}
     </section>

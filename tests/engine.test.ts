@@ -82,4 +82,44 @@ describe("cost engine", () => {
     expect(w.verdict).toBe("low");
     expect(verdict(1500)).toBe("high");
   });
+    test("hard tasks never get a tier-3 model, even for 'cheapest that works'", () => {
+    for (const task of ["code", "rag", "agentic"] as const) {
+      const r = analyzeLine(
+        line({ modelId: "gpt-6.3-astra", task, quality: "cheapest", requestsPerMonth: 50000 }),
+        MODELS,
+      );
+      for (const seg of r.recommendation.segments) {
+        const m = byId(seg.modelId);
+        if (m.id !== "gpt-6.3-astra") expect(tierFor(m, task)!).toBeLessThanOrEqual(2);
+      }
+      r.topOptions.forEach((o) => expect(o.tier).toBeLessThanOrEqual(2));
+    }
+  });
+
+  test("non-recommendable models are never suggested but work as the current model", () => {
+    const asCurrent = analyzeLine(line({ modelId: "llama-3.3-70b" }), MODELS);
+    expect(asCurrent.currentCost).toBeGreaterThan(0);
+    const r = analyzeLine(
+      line({ modelId: "gpt-6.3-astra", task: "classification", quality: "cheapest" }),
+      MODELS,
+    );
+    const suggested = [
+      ...r.recommendation.segments.map((s) => s.modelId),
+      ...r.topOptions.map((o) => o.modelId),
+    ];
+    expect(suggested).not.toContain("llama-3.1-8b");
+    expect(suggested).not.toContain("llama-3.3-70b");
+  });
+
+    test("every change carries a caution; keeping the current model has none", () => {
+    const cases = [
+      line({ modelId: "gpt-6.3-astra", requestsPerMonth: 50000 }),
+      line({ modelId: "gpt-6-luna", task: "classification", quality: "cheapest" }),
+      line({ modelId: "fable-5.2", task: "agentic", quality: "frontier" }),
+    ];
+    for (const l of cases) {
+      const r = analyzeLine(l, MODELS).recommendation;
+      expect(r.kind === "keep").toBe(r.caution === null);
+    }
+  });
 });

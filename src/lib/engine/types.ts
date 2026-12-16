@@ -19,6 +19,9 @@ export interface ModelPricing {
   provider: Provider;
   name: string;
   class: ModelClass;
+  /** false = selectable as a current model, but never recommended
+   *  (e.g. enterprise-only pricing a visitor can't just sign up for). Default true. */
+  recommendable?: boolean;
   standard: Rates;
   batch: Rates | null;
   /** Optional price band for long prompts (e.g. Haiku above 100K tokens). */
@@ -58,6 +61,8 @@ export interface LineResult {
     kind: "keep" | "downgrade" | "routing";
     segments: { modelId: string; share: number }[];
     reason: string;
+    /** Shown next to any change. null only when the current model is kept. */
+    caution: string | null;
   };
   topOptions: ModelOption[];
 }

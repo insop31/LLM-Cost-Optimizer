@@ -16,12 +16,33 @@ export const FRONTIER_ROUTING_FACTOR = 0.5;
 
 const MAX_TIER: Record<Quality, Tier> = { frontier: 1, good_enough: 2, cheapest: 3 };
 const M = 1_000_000;
+// Hardest tasks never accept a tier-3 model, even for "cheapest that works".
+// JUDGMENT CALL: justify each entry in MODEL_TIERS.md.
+export const TASK_TIER_CAP: Record<TaskType, Tier> = {
+  chat: 3, classification: 3, summarisation: 3,
+  code: 2, rag: 2, agentic: 2,
+};
 
+export function maxTierFor(task: TaskType, q: Quality): Tier {
+  return Math.min(MAX_TIER[q], TASK_TIER_CAP[task]) as Tier;
+}
 /**
  * Quality tier per model and task. Defaults come from model class, then
  * per-model overrides. JUDGMENT CALLS: back every entry with a source in MODEL_TIERS.md.
  */
-export const TIER_OVERRIDES: Record<string, Partial<Record<TaskType, Tier | null>>> = {};
+const all = (t: Tier | null): Partial<Record<TaskType, Tier | null>> => ({
+  chat: t, classification: t, summarisation: t, code: t, rag: t, agentic: t,
+});
+
+export const TIER_OVERRIDES: Record<string, Partial<Record<TaskType, Tier | null>>> = {
+  "gemini-4-neon": all(1),     // near-frontier on AA index
+  "mistral-large-4": all(3),   // AA index 26, not frontier
+  "mistral-small-4": all(3),   // AA index 4
+  "deepseek-v4-pro": all(3),   // AA index 36, Terminal-Bench 14%
+  "deepseek-v4.1-flash": {     // strong on knowledge work, weak on terminal/agentic coding
+    chat: 2, classification: 2, summarisation: 2, code: 3, rag: 3, agentic: 3,
+  },
+};
 
 export function tierFor(m: ModelPricing, task: TaskType): Tier | null {
   const override = TIER_OVERRIDES[m.id]?.[task];
@@ -32,9 +53,11 @@ export function tierFor(m: ModelPricing, task: TaskType): Tier | null {
 }
 
 export function eligibleModels(models: ModelPricing[], task: TaskType, q: Quality) {
+  const max = maxTierFor(task, q);
   return models.filter((m) => {
+    if (m.recommendable === false) return false;
     const t = tierFor(m, task);
-    return t !== null && t <= MAX_TIER[q];
+    return t !== null && t <= max;
   });
 }
 
@@ -96,9 +119,11 @@ export function analyzeLine(
   for (const m of eligible) {
     if (m.id !== current.id) candidates.push({ kind: "downgrade", segs: [{ model: m, share: 1 }] });
   }
+  // Routing targets must also respect the task cap and the recommendable flag.
+  const cap = TASK_TIER_CAP[line.task];
   const easyTargets = models.filter((m) => {
     const t = tierFor(m, line.task);
-    return t !== null && t <= 3 && m.id !== current.id;
+    return m.recommendable !== false && t !== null && t <= cap && m.id !== current.id;
   });
   const cheapest = [...easyTargets].sort(
     (a, b) =>
@@ -147,6 +172,7 @@ export function analyzeLine(
       kind: best.kind,
       segments: best.segs.map((s) => ({ modelId: s.model.id, share: s.share })),
       reason: explain(best.kind, best.segs, line),
+      caution: cautionFor(best.kind, best.segs, line, current.id),
     },
     topOptions,
   };
@@ -159,7 +185,18 @@ function explain(kind: string, segs: Segment[], line: WorkloadLine): string {
     return `Send about ${Math.round(segs[1].share * 100)}% of easy ${line.task} requests to ${segs[1].model.name} and keep the rest on your current model.`;
   return "Your current model is already the best fit for this quality requirement; savings come from pricing levers.";
 }
-
+function cautionFor(
+  kind: string, segs: Segment[], line: WorkloadLine, currentId: string,
+): string | null {
+  if (kind === "keep") return null;
+  const moved = segs.filter((s) => s.model.id !== currentId);
+  const worst = Math.max(...moved.map((s) => tierFor(s.model, line.task) ?? 1));
+  if (kind === "routing")
+    return "Routing only saves money if the requests you send to the cheaper model really are easy. Run a sample of your own prompts through it and measure before moving traffic.";
+  if (worst <= 1)
+    return "Same quality tier as today, but test a sample of your own prompts before switching.";
+  return "This model sits in a lower quality tier on public benchmarks. Validate it on your own prompts before switching.";
+}
 export function analyzeWorkload(
   lines: WorkloadLine[], models: ModelPricing[], opts: Partial<EngineOptions> = {},
 ) {

@@ -87,9 +87,11 @@ export const MODELS: ModelPricing[] = [
   // ---- Open-weight: Llama on Groq (listed as Enterprise-only, sales quote required) ----
   // Batch discount does not stack with caching: batch cache read equals the batch input price.
   { id: "llama-3.3-70b", provider: "open-weight", name: "Llama 3.3 70B (Groq)", class: "mid",
+    recommendable: false, // Enterprise-only on Groq; see PRICING_SOURCES.md
     standard: { input: 0.59, output: 0.79, cacheRead: 0.295, cacheWrite: 0.59 },
     batch: { input: 0.295, output: 0.395, cacheRead: 0.295, cacheWrite: 0.295 } },
   { id: "llama-3.1-8b", provider: "open-weight", name: "Llama 3.1 8B Instant (Groq)", class: "small",
+    recommendable: false, // Enterprise-only on Groq; see PRICING_SOURCES.md
     standard: { input: 0.05, output: 0.08, cacheRead: 0.025, cacheWrite: 0.05 },
     batch: { input: 0.025, output: 0.04, cacheRead: 0.025, cacheWrite: 0.025 } },
 ];
