@@ -48,18 +48,21 @@ export interface ModelOption {
   name: string;
   tier: Tier;
   monthlyCost: number;
+  isCurrent: boolean;
+  tradeoff: string;
 }
 
 export interface LineResult {
   lineId: string;
   label: string;
+  currentModelName: string;
   currentCost: number;
   optimizedCost: number;
   monthlySavings: number;
   levers: Record<LeverName, number>;
   recommendation: {
     kind: "keep" | "downgrade" | "routing";
-    segments: { modelId: string; share: number }[];
+    segments: { modelId: string; name: string; share: number }[];
     reason: string;
     /** Shown next to any change. null only when the current model is kept. */
     caution: string | null;

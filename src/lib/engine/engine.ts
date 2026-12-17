@@ -150,27 +150,35 @@ export function analyzeLine(
   const c3 = costSegments(best.segs, line, ALL, cacheHitRate);
   const c4 = c3 * (1 - committedDiscount);
 
+      const currentTier = tierFor(current, line.task) ?? 1;
   const topOptions: ModelOption[] = eligible
-    .map((m) => ({
-      modelId: m.id,
-      name: m.name,
-      tier: tierFor(m, line.task) as Tier,
-      monthlyCost:
-        costSegments([{ model: m, share: 1 }], line, ALL, cacheHitRate) * (1 - committedDiscount),
-    }))
+    .map((m) => {
+      const tier = tierFor(m, line.task) as Tier;
+      const isCurrent = m.id === current.id;
+      return {
+        modelId: m.id,
+        name: m.name,
+        tier,
+        monthlyCost:
+          costSegments([{ model: m, share: 1 }], line, ALL, cacheHitRate) * (1 - committedDiscount),
+        isCurrent,
+        tradeoff: tradeoffFor(m, tier, currentTier, isCurrent, line),
+      };
+    })
     .sort((a, b) => a.monthlyCost - b.monthlyCost)
     .slice(0, 3);
 
   return {
     lineId: line.id,
     label: line.label,
+    currentModelName:current.name,
     currentCost: c0,
     optimizedCost: c4,
     monthlySavings: c0 - c4,
     levers: { model: c0 - c1, caching: c1 - c2, batch: c2 - c3, committed: c3 - c4 },
     recommendation: {
       kind: best.kind,
-      segments: best.segs.map((s) => ({ modelId: s.model.id, share: s.share })),
+      segments: best.segs.map((s) => ({ modelId: s.model.id, name: s.model.name, share: s.share })),
       reason: explain(best.kind, best.segs, line),
       caution: cautionFor(best.kind, best.segs, line, current),
     },
@@ -193,6 +201,20 @@ function explain(kind: string, segs: Segment[], line: WorkloadLine): string {
   if (kind === "routing")
     return `Send about ${Math.round(segs[1].share * 100)}% of easy ${task} requests to ${segs[1].model.name} and keep the rest on your current model.`;
   return "Your current model is already the best fit for this quality requirement; savings come from pricing levers.";
+}
+function tradeoffFor(
+  m: ModelPricing, tier: Tier, currentTier: Tier, isCurrent: boolean, line: WorkloadLine,
+): string {
+  const parts: string[] = [];
+  if (isCurrent) parts.push("Your current model, with caching, batch and the 20% discount applied.");
+  else if (tier > currentTier) parts.push("Lower quality tier than your current model; validate on your own prompts.");
+  else if (tier < currentTier) parts.push("Higher quality tier than your current model.");
+  else parts.push("Same broad quality tier as your current model.");
+  if (m.provider === "deepseek" && line.batchableShare > 0)
+    parts.push("Its discount applies to off-peak hours, not a batch API.");
+  if (m.standard.cacheRead === null && line.repeatedPrefixShare > 0)
+    parts.push("No prompt caching, so the repeated prefix is billed in full.");
+  return parts.join(" ");
 }
 function cautionFor(
   kind: string, segs: Segment[], line: WorkloadLine, current: ModelPricing,
@@ -229,3 +251,4 @@ export function verdict(monthlySavings: number): "high" | "medium" | "low" {
   if (monthlySavings < 50) return "low";
   return "medium";
 }
+export type WorkloadAnalysis = ReturnType<typeof analyzeWorkload>;

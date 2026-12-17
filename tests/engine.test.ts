@@ -137,4 +137,12 @@ describe("cost engine", () => {
     expect(lower.kind).toBe("downgrade");
     expect(lower.caution).toMatch(/lower quality tier/);
   });
+    test("top options: at most three, cheapest first, each with a trade-off sentence", () => {
+    const r = analyzeLine(line({ modelId: "gpt-6.3-astra", requestsPerMonth: 50000 }), MODELS);
+    expect(r.topOptions.length).toBeLessThanOrEqual(3);
+    expect(r.topOptions.length).toBeGreaterThan(0);
+    const costs = r.topOptions.map((o) => o.monthlyCost);
+    expect([...costs].sort((a, b) => a - b)).toEqual(costs);
+    r.topOptions.forEach((o) => expect(o.tradeoff.length).toBeGreaterThan(10));
+  });
 });

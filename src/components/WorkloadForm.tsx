@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ResultsView from "./ResultsView";
 import PlainEnglishBox from "./PlainEnglishBox";
 import { MODELS } from "@/data/models";
-import { analyzeWorkload } from "@/lib/engine/engine";
+import { analyzeWorkload,WorkloadAnalysis } from "@/lib/engine/engine";
 import {
   newLine, workloadSchema, TASKS, QUALITIES, TASK_LABELS, QUALITY_LABELS,
   type FormLine,
@@ -15,12 +16,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   deepseek: "DeepSeek", "open-weight": "Open-weight (Groq)",
 };
 
-const usd = (n: number) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: Math.abs(n) < 10 ? 2 : 0,
-  }).format(n);
+
 
 const inputClass =
   "w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-2 focus:outline-indigo-600";
@@ -67,8 +63,8 @@ export default function WorkloadForm() {
   // This component only renders in the browser, so reading storage here is safe.
   const [lines, setLines] = useState<FormLine[]>(() => loadLines() ?? [newLine()]);
   const [errors, setErrors] = useState<string[]>([]);
-  const [summary, setSummary] = useState<ReturnType<typeof analyzeWorkload> | null>(null);
-
+  const [summary, setSummary] = useState<WorkloadAnalysis | null>(null);
+  const [runId, setRunId] = useState(0);
   useEffect(() => saveLines(lines), [lines]);
 
   const update = (id: string, patch: Partial<FormLine>) =>
@@ -97,7 +93,9 @@ export default function WorkloadForm() {
         problems.push(`Line ${i + 1}: enter input or output tokens.`);
     });
     setErrors(problems);
-    setSummary(problems.length ? null : analyzeWorkload(lines, MODELS));
+    if (problems.length) { setSummary(null); return; }
+    setSummary(analyzeWorkload(lines, MODELS));
+    setRunId((n) => n + 1);
   }
 
   const providers = Object.keys(PROVIDER_LABELS);
@@ -209,25 +207,7 @@ export default function WorkloadForm() {
       )}
 
       {/* Temporary preview so you can see the engine working. Replaced by the real results page on Day 4. */}
-      {summary && (
-        <div aria-live="polite" className="space-y-3">
-          <div className="grid gap-4 rounded-lg bg-indigo-50 p-4 sm:grid-cols-3">
-            <div><p className="text-sm text-gray-700">Current monthly spend</p>
-              <p className="text-2xl font-bold text-gray-900">{usd(summary.currentCost)}</p></div>
-            <div><p className="text-sm text-gray-700">Optimised monthly spend</p>
-              <p className="text-2xl font-bold text-gray-900">{usd(summary.optimizedCost)}</p></div>
-            <div><p className="text-sm text-gray-700">Annual savings</p>
-              <p className="text-2xl font-bold text-green-800">{usd(summary.annualSavings)}</p></div>
-          </div>
-          {summary.results.map((r, i) =>
-            r.recommendation.caution ? (
-              <p key={r.lineId} className="rounded-md bg-amber-50 p-3 text-sm text-amber-950">
-                <strong>Line {i + 1}:</strong> {r.recommendation.reason} {r.recommendation.caution}
-              </p>
-            ) : null,
-          )}
-        </div>
-      )}
+            {summary && <ResultsView key={runId} analysis={summary} />}
     </section>
   );
 }
