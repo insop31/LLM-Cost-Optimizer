@@ -18,3 +18,11 @@
 **Tomorrow (Day 3):** Fix the AI response and build the results page, chart, and database.
 
 **Assumptions:** The engine uses provisional model quality tiers and task-based routing shares. Cache hit rate defaults to 90%; repeated-prefix and batchable shares are workload inputs. The AI helper has request and daily spend limits.
+
+## Day 3- 2026-12-17
+
+**Hours worked:** 3
+**Shipped today:** Results page: headline numbers (current spend, optimised spend, annual savings), a verdict banner with three cases (Meterline promotion above $1,000/month, a neutral prompt in between, and an honest "already efficient" message under $50 with a price-drop signup), a per-line breakdown with reasons and cautions, the top three model options per line with price, quality tier and trade-off, and a lever chart. The chart is hand-built HTML/CSS instead of a chart library to keep the bundle small. Added "savings without Meterline's assumed 20%" so the sales discount isn't hidden. Fixed a wrong caution (it compared against tier 1 instead of the current model's tier) and a case where the AI intake didn't flag an ambiguous request count. [CONFIRM: tests added and passing; CI green.]
+**Learned:** The engine's "model change" lever combines downgrade and routing, which are alternatives per line, so the chart splits them by each line's chosen recommendation. A same-tier switch can still be a real quality drop because tier bands are wide, so the caution wording says so. Small free models don't always follow prompt rules, so important flags may need a deterministic backup.
+**Stuck on:** The actual price calculation and most suitable model selection criteria, lint warning from a leftover helper (fixed)
+**Tomorrow:** Supabase storage for reports and leads, email capture after results with optional company/role/spend band, transactional email via Resend, abuse protection on the lead form, and server-side recomputation of every report.
