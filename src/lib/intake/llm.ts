@@ -59,7 +59,7 @@ async function chatCompletions(
   url: string, key: string, model: string, system: string, user: string,
   signal: AbortSignal, tokenParam: "max_tokens" | "max_completion_tokens",
 ): Promise<LlmResult> {
-  const res = await fetch(url, {
+  const res = await fetchWithRetry(url, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
     body: JSON.stringify({

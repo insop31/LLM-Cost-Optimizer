@@ -172,29 +172,39 @@ export function analyzeLine(
       kind: best.kind,
       segments: best.segs.map((s) => ({ modelId: s.model.id, share: s.share })),
       reason: explain(best.kind, best.segs, line),
-      caution: cautionFor(best.kind, best.segs, line, current.id),
+      caution: cautionFor(best.kind, best.segs, line, current),
     },
     topOptions,
   };
 }
 
+const TASK_NAMES: Record<TaskType, string> = {
+  chat: "chat", classification: "classification and extraction", summarisation: "summarisation",
+  code: "code generation", rag: "RAG and Q&A", agentic: "agentic and multi-step work",
+};
+const QUALITY_NAMES: Record<Quality, string> = {
+  frontier: "must stay frontier", good_enough: "good enough is fine", cheapest: "cheapest that works",
+};
+
 function explain(kind: string, segs: Segment[], line: WorkloadLine): string {
+  const task = TASK_NAMES[line.task];
   if (kind === "downgrade")
-    return `${segs[0].model.name} meets your "${line.quality}" requirement for ${line.task} at a lower price.`;
+    return `${segs[0].model.name} fits your "${QUALITY_NAMES[line.quality]}" requirement for ${task} at a lower price.`;
   if (kind === "routing")
-    return `Send about ${Math.round(segs[1].share * 100)}% of easy ${line.task} requests to ${segs[1].model.name} and keep the rest on your current model.`;
+    return `Send about ${Math.round(segs[1].share * 100)}% of easy ${task} requests to ${segs[1].model.name} and keep the rest on your current model.`;
   return "Your current model is already the best fit for this quality requirement; savings come from pricing levers.";
 }
 function cautionFor(
-  kind: string, segs: Segment[], line: WorkloadLine, currentId: string,
+  kind: string, segs: Segment[], line: WorkloadLine, current: ModelPricing,
 ): string | null {
   if (kind === "keep") return null;
-  const moved = segs.filter((s) => s.model.id !== currentId);
-  const worst = Math.max(...moved.map((s) => tierFor(s.model, line.task) ?? 1));
   if (kind === "routing")
     return "Routing only saves money if the requests you send to the cheaper model really are easy. Run a sample of your own prompts through it and measure before moving traffic.";
-  if (worst <= 1)
-    return "Same quality tier as today, but test a sample of your own prompts before switching.";
+  const moved = segs.filter((s) => s.model.id !== current.id);
+  const worst = Math.max(...moved.map((s) => tierFor(s.model, line.task) ?? 1));
+  const now = tierFor(current, line.task) ?? 1;
+  if (worst <= now)
+    return "Same broad quality tier as your current model, but scores within a tier can still differ. Test a sample of your own prompts before switching.";
   return "This model sits in a lower quality tier on public benchmarks. Validate it on your own prompts before switching.";
 }
 export function analyzeWorkload(

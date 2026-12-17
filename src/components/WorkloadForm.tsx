@@ -32,11 +32,15 @@ function Field({ id, label, hint, inferred, children }: {
     <div>
       <label htmlFor={id} className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-800">
         {label}
-        {inferred && (
-          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-normal text-amber-900">
-            inferred: please check
+                {inferred && (
+          <span
+            title="Guessed by the AI: please check"
+            className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-normal text-amber-900"
+          >
+            inferred<span className="sr-only">: please check</span>
           </span>
         )}
+       
       </label>
       {children}
       {hint && <p className="mt-1 text-xs text-gray-600">{hint}</p>}
@@ -117,7 +121,7 @@ export default function WorkloadForm() {
                 <input id={`${p}-label`} className={inputClass} maxLength={80} value={line.label}
                   onChange={(e) => update(line.id, { label: e.target.value })} />
               </Field>
-              <Field id={`${p}-model`} label="Current model" inferred={isInferred("modelId")}>
+              <Field id={`${p}-model`} label="Current model" inferred={isInferred("modelId")} hint={isInferred("modelId")? "Pick the model you actually use. This sets your baseline.": undefined}>
                 <select id={`${p}-model`} className={inputClass} value={line.modelId}
                   onChange={(e) => update(line.id, { modelId: e.target.value })}>
                   {providers.map((prov) => (

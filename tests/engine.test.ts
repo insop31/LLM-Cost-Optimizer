@@ -122,4 +122,19 @@ describe("cost engine", () => {
       expect(r.kind === "keep").toBe(r.caution === null);
     }
   });
+    test("caution wording depends on whether the quality tier actually drops", () => {
+    const same = analyzeLine(
+      line({ modelId: "gpt-6.2-sol", task: "classification", requestsPerMonth: 200000,
+             avgInputTokens: 500, avgOutputTokens: 50, batchableShare: 1 }),
+      MODELS,
+    ).recommendation;
+    expect(same.kind).toBe("downgrade");
+    expect(same.caution).toMatch(/Same broad/);
+
+    const lower = analyzeLine(
+      line({ modelId: "fable-5.2", requestsPerMonth: 50000 }), MODELS,
+    ).recommendation;
+    expect(lower.kind).toBe("downgrade");
+    expect(lower.caution).toMatch(/lower quality tier/);
+  });
 });

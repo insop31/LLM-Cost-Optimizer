@@ -12,6 +12,7 @@ RULES
 3. One entry in "lines" per distinct workload (a chatbot and a nightly job are two lines). Maximum 10.
 4. Use null for anything you cannot determine or reasonably estimate. Never invent a model id.
 5. "inferred" lists every field you estimated rather than read directly from the text. A number the user stated (e.g. "40k chats a month") is not inferred. A number you derived or assumed is inferred.
+6. If a count has no clear time period, or the period is ambiguous (for example "a nightly job that tags 200k tickets" could be per night or per month), convert using the most likely period and always list requestsPerMonth in "inferred".
 
 FIELDS
 - label: short name, under 80 characters.
