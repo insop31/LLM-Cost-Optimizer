@@ -60,8 +60,34 @@ export async function POST(req: Request) {
       return fail(502, "The AI helper returned something we couldn't use.");
     }
     return NextResponse.json({ ok: true, lines: parsed.lines });
-  } catch (e) {
-    console.error("intake call failed:", e instanceof Error ? e.message : e);
-    return fail(502, "The AI helper didn't respond in time.");
+    
+} catch (e) {
+  const msg = e instanceof Error ? e.message : "Unknown error";
+
+  console.error("intake call failed:", msg);
+
+  if (
+  msg.includes("HTTP 429") ||
+  msg.includes("HTTP 503") ||
+  msg.includes("HTTP 500") ||
+  msg.includes("HTTP 502") ||
+  msg.includes("HTTP 504")
+) {
+  return fail(
+    503,
+    "The AI helper is temporarily unavailable. Please try again."
+  );
+}
+
+  if (msg.includes("HTTP 401") || msg.includes("HTTP 403")) {
+    return fail(503, "Gemini authentication failed. Check your API key.");
   }
+
+  if (msg.includes("HTTP 404")) {
+    return fail(503, "The configured Gemini model was not found.");
+  }
+
+  return fail(502, "The AI helper encountered an error.");
+}
+
 }

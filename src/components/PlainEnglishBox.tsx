@@ -54,9 +54,9 @@ export default function PlainEnglishBox({ onExtract }: { onExtract: (lines: Form
         </button>
         <span className="text-xs text-gray-700">{text.length}/{MAX}</span>
       </div>
-           <p className="text-xs text-gray-700">
-        Your text is sent to Google&apos;s Gemini API to fill the form. Google may use it to improve its
-        products, so don&apos;t include secrets or personal data.
+             <p className="text-xs text-gray-700">
+        Your text is sent to an AI model (Google&apos;s Gemma, via OpenRouter&apos;s free tier) to fill the
+        form. Free tiers may log or reuse inputs, so don&apos;t include secrets or personal data.
       </p>
       {message && <p role="alert" className="rounded-md bg-amber-100 p-3 text-sm text-amber-950">{message}</p>}
       {done && (
