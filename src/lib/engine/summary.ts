@@ -1,4 +1,5 @@
 import type { LineResult } from "./types";
+import type { WorkloadAnalysis } from "./engine";
 
 export interface LeverTotals {
   downgrade: number;
@@ -19,4 +20,9 @@ export function leverTotals(results: LineResult[]): LeverTotals {
     t.committed += r.levers.committed;
   }
   return t;
+}
+
+/** Public version of a report: free-text line names are replaced because they may name a company. */
+export function publicView(a: WorkloadAnalysis): WorkloadAnalysis {
+  return { ...a, results: a.results.map((r, i) => ({ ...r, label: `Line ${i + 1}` })) };
 }

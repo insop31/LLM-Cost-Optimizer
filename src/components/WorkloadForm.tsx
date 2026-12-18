@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef} from "react";
 import ResultsView from "./ResultsView";
 import PlainEnglishBox from "./PlainEnglishBox";
+import type { ReportState } from "./SaveSection";
 import { MODELS } from "@/data/models";
 import { analyzeWorkload,WorkloadAnalysis } from "@/lib/engine/engine";
 import {
@@ -65,6 +66,8 @@ export default function WorkloadForm() {
   const [errors, setErrors] = useState<string[]>([]);
   const [summary, setSummary] = useState<WorkloadAnalysis | null>(null);
   const [runId, setRunId] = useState(0);
+    const [report, setReport] = useState<ReportState>({ status: "saving" });
+  const saveToken = useRef(0);
   useEffect(() => saveLines(lines), [lines]);
 
   const update = (id: string, patch: Partial<FormLine>) =>
@@ -77,6 +80,24 @@ export default function WorkloadForm() {
         return { ...l, ...patch, inferred };
       }),
     );
+
+      async function saveReport(snapshot: FormLine[]) {
+    const token = ++saveToken.current;
+    setReport({ status: "saving" });
+    try {
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ lines: snapshot }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      const data = await res.json();
+      if (token !== saveToken.current) return; // a newer calculation replaced this one
+      setReport(data.ok ? { status: "saved", id: data.id } : { status: "failed" });
+    } catch {
+      if (token === saveToken.current) setReport({ status: "failed" });
+    }
+  }
 
   function calculate() {
     const parsed = workloadSchema.safeParse(lines);
@@ -96,6 +117,7 @@ export default function WorkloadForm() {
     if (problems.length) { setSummary(null); return; }
     setSummary(analyzeWorkload(lines, MODELS));
     setRunId((n) => n + 1);
+    void saveReport(lines);
   }
 
   const providers = Object.keys(PROVIDER_LABELS);
@@ -207,7 +229,7 @@ export default function WorkloadForm() {
       )}
 
       {/* Temporary preview so you can see the engine working. Replaced by the real results page on Day 4. */}
-            {summary && <ResultsView key={runId} analysis={summary} />}
+                  {summary && <ResultsView key={runId} analysis={summary} report={report} />}
     </section>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
+import SaveSection, { type ReportState } from "./SaveSection";
 import type { WorkloadAnalysis } from "@/lib/engine/engine";
 import { leverTotals, type LeverTotals } from "@/lib/engine/summary";
 import type { LineResult } from "@/lib/engine/types";
@@ -161,7 +163,9 @@ function VerdictBanner({ analysis }: { analysis: WorkloadAnalysis }) {
   );
 }
 
-export default function ResultsView({ analysis }: { analysis: WorkloadAnalysis }) {
+ export default function ResultsView({
+  analysis, report, publicMode = false,
+}: { analysis: WorkloadAnalysis; report?: ReportState; publicMode?: boolean }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -202,7 +206,17 @@ export default function ResultsView({ analysis }: { analysis: WorkloadAnalysis }
         ({usd(withoutMeterline * 12)} a year).
       </p>
 
-      <VerdictBanner analysis={analysis} />
+          {publicMode ? (
+        <section aria-labelledby="growth-heading" className="rounded-2xl bg-indigo-700 p-6 text-white">
+          <h3 id="growth-heading" className="text-xl font-bold">How much are you overpaying for LLM APIs?</h3>
+          <p className="mt-2 text-indigo-50">Describe your own workload and get your numbers in a minute. It&apos;s free, and no login is needed.</p>
+                   <Link href="/" className="mt-4 inline-block rounded-md bg-white px-5 py-2 text-sm font-semibold text-indigo-900">
+            Check your own LLM bill
+          </Link>
+        </section>
+      ) : (
+        <VerdictBanner analysis={analysis} />
+      )}
       <LeverChart totals={totals} />
 
       <div className="space-y-4">
@@ -212,10 +226,9 @@ export default function ResultsView({ analysis }: { analysis: WorkloadAnalysis }
       </div>
 
       {/* Day 4 replaces this with real email capture */}
-      <section id="save-report" aria-labelledby="save-heading" className="rounded-2xl border border-dashed border-gray-400 p-6">
-        <h3 id="save-heading" className="text-lg font-semibold text-gray-900">Save this report</h3>
-        <p className="text-sm text-gray-700">Email capture and the shareable link arrive on Day 4–5.</p>
-      </section>
+            {!publicMode && (
+        <SaveSection report={report ?? { status: "failed" }} verdict={analysis.verdict} />
+      )}
     </div>
   );
 }

@@ -30,3 +30,22 @@ export function recordSpend(usd: number): void {
   roll();
   spentUsd += usd;
 }
+
+export function clientIp(req: Request): string {
+  return (
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip") ||
+    "unknown"
+  );
+}
+
+/** Returns parsed JSON, or null if the body is too large or not JSON. */
+export async function readJson(req: Request, maxBytes: number): Promise<unknown | null> {
+  const raw = await req.text();
+  if (raw.length > maxBytes) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
