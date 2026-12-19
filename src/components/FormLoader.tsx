@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 
 const WorkloadForm = dynamic(() => import("./WorkloadForm"), {
   ssr: false,
-  loading: () => <p className="text-gray-700">Loading your form…</p>,
+    loading: () => <div className="min-h-[40rem] text-gray-700" aria-busy="true">Loading your form…</div>,
 });
 
 export default function FormLoader() {
